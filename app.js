@@ -435,7 +435,7 @@ async function onglet(id){
  const o=ongs.find(x=>x.id===id); if(!o){ if(mode==="attente"||mode==="chargement") {$("#app").innerHTML=`<p class="vide">Chargement…</p>`;return} location.hash="";return }
  const filtre=filtreEnAttente; filtreEnAttente="";
  const col=couleurDe(o.cat); $("#app").style.setProperty("--c",col);
- $("#app").innerHTML=`<header class="tete"><button class="bouton fin" id="retour" type="button">← Accueil</button><div class="actions"><button class="bouton fin" id="masquer" type="button">${estCache(o)?"Réafficher cet onglet":"Masquer cet onglet"}</button>${mode==="direct"?"":`<button class="bouton plein" id="ajouter" type="button">+ Ajouter</button>`}</div></header>
+ $("#app").innerHTML=`<header class="tete"><button class="bouton fin" id="retour" type="button">← Accueil</button><div class="ici"><b>${esc(nomAff(o.nom))}</b><small>${esc(o.cat)}</small></div><div class="actions"><button class="bouton fin" id="masquer" type="button">${estCache(o)?"Réafficher cet onglet":"Masquer cet onglet"}</button>${mode==="direct"?"":`<button class="bouton plein" id="ajouter" type="button">+ Ajouter</button>`}</div></header>
   ${freres(o)}
   <div class="entete-onglet"><div class="rond">${icone(iconeDe(o.cat))}</div><div><h1>${esc(nomAff(o.nom))}</h1><p class="devise mono">${esc(o.cat)} · <span id="compte"></span></p></div></div>
   <p class="intro" id="intro"></p>
@@ -443,6 +443,7 @@ async function onglet(id){
   <div id="choix"></div><div id="liste"><p class="vide">Chargement de l'onglet…</p></div><div id="formulaire"></div>`;
  $("#retour").onclick=()=>{location.hash=""};
  document.querySelectorAll(".pastille-nav").forEach(b=>b.onclick=()=>{location.hash="o-"+b.dataset.o});
+ { const act=document.querySelector(".pastille-nav.actif"); if(act&&act.scrollIntoView) act.scrollIntoView({block:"nearest",inline:"center"}); }
  $("#masquer").onclick=()=>{ masques.o=estCache(o)?masques.o.filter(x=>x!==o.id):[...masques.o,o.id]; saveMasques(); location.hash=""; };
  if($("#ajouter")) $("#ajouter").onclick=()=>formulaire(o);
  if(!o.charge){ await chargerOnglet(o); if(location.hash!=="#o-"+id) return; }

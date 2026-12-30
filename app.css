@@ -74,14 +74,29 @@ body[data-style="fin"] .tuile:active{transform:none}
 @media (max-width:759px){body[data-vue="accueil"] .acces,body[data-vue="accueil"] .bandeau.info{display:none}}
 @media (max-width:759px){
 .fiche{padding:14px}
-.fiche dl{font-size:15px;gap:6px 12px}
+.fiche dl{font-size:15px;gap:6px 12px;grid-template-columns:minmax(0,42%) minmax(0,1fr)}   /* 30/12 : un nom long n'écrase plus les valeurs (« F-O-R-T-E ») */
+.fiche dt{overflow-wrap:anywhere;hyphens:auto}
+.fiche dd{overflow-wrap:anywhere;min-width:0}
 .fiche dt{font-size:11.5px;letter-spacing:.04em}
 .fiche dt.long{grid-column:1/-1;padding-top:8px;margin-bottom:-4px}
 .fiche dd.long{grid-column:1/-1;text-align:left;line-height:1.5}
 .seuils,.legende,.sect{text-transform:none;letter-spacing:0;line-height:1.5}
 .seuils{font-size:12.5px}.sect{font-size:14px}
 }
-@media (max-width:759px){html body[data-onglet="1"] #fils,body[data-onglet="1"] #app>.tete,body[data-onglet="1"] #app>.freres,body[data-onglet="1"] #app>.entete-onglet,body[data-onglet="1"] #app>.intro{display:none}}
+/* App téléphone, dans un onglet (30/12 : on doit toujours savoir dans quel onglet on est) : une barre compacte reste en haut —
+   « ← Accueil », le nom de l'onglet et sa catégorie, puis les autres onglets de la catégorie en pastilles qui défilent. Masquer / Ajouter restent cachés. */
+@media (max-width:759px){
+html body[data-onglet="1"] #fils,body[data-onglet="1"] #app>.intro,body[data-onglet="1"] #app>.tete .actions{display:none}
+body[data-onglet="1"] #app>.tete{position:sticky;top:0;z-index:5;margin:0 -16px;padding:8px 16px 6px;background:var(--bg);border-bottom:1.5px solid var(--c);display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+body[data-onglet="1"] #app>.tete #retour{flex:none;min-height:38px;padding:6px 12px;font-size:14px}
+body[data-onglet="1"] #app>.tete .ici{min-width:0;flex:1}
+body[data-onglet="1"] #app>.tete .ici b{display:block;font:700 18px/1.15 var(--display);color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-onglet="1"] #app>.tete .ici small{display:block;font:500 11.5px var(--mono);letter-spacing:.04em;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-onglet="1"] #app>.entete-onglet{display:none}
+body[data-onglet="1"] #app>.freres{position:sticky;top:57px;z-index:4;background:var(--bg);padding-top:8px}
+body[data-onglet="1"] .pastille-nav{min-height:36px;padding:6px 13px}
+}
+@media (min-width:760px){#app>.tete .ici{display:none}}
 .rond{flex:none;width:64px;height:64px;border-radius:50%;background:var(--c);color:var(--surf);display:flex;align-items:center;justify-content:center;font-size:30px}
 .intro{margin:0;font-size:14px;opacity:.85}
 .fiches{display:flex;flex-direction:column;gap:12px}
