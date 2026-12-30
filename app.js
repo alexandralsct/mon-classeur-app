@@ -13,7 +13,7 @@ const GROUPES = [
  ["Au quotidien", ["💼 Investissements","🎯 Verdict","Suivi complet","32_Score_Ensemble","🚦 Alertes deux grilles","📰 Journal veille","Calendrier","🧭 Mon plan"]],
  ["Anciens onglets", ["Synthese investissement","Contrôle quotidien","Suivi cours de la bourse","🏆 Classement intérêt","🌱 Pépites à surveiller","Fiches entreprises","🧬 Biotech maturité","🧬 Biotech non cotées","📝 Scores prospectifs","🗂️ Taxonomie"]],
  ["Données et fiches", ["01_Referentiel","02_Fiches_entreprises","03_Cours_Historique"]],
- ["Analyse", ["04_Analyse_Financiere","05_Valorisation","06_Analyse_Technique"]],
+ ["Analyse", ["APP_Identifiants","04_Analyse_Financiere","05_Valorisation","06_Analyse_Technique"]],
  ["Marché", ["07_Macro_Cycle","08_Hyperscalers","09_Capex_Historique","10_Chaine_Valeur","11_Veille_Evenements"]],
  ["Non coté", ["12_Non_Cote","13_Venture_Capital","14_Crowdfunding","15_Private_Equity","16_IPO"]],
  ["Positions", ["17_Transactions","18_Positions_Importees","19_Portefeuille"]],
@@ -79,7 +79,7 @@ function appliqueDefautsMasques(){
 const norm=t=>String(t).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Affichage : retire les symboles/émojis en tête du nom d'onglet (le vrai nom reste utilisé en interne). */
-const NOMS_ONGLETS={"lire avant": "Lire avant", "retrouver mes onglets": "Retrouver mes onglets", "c1 synthese": "C1 Synthèse", "c2 univers": "C2 Univers", "c3 plan": "C3 Plan", "c4 alertes": "C4 Alertes", "referentiel": "Référentiel", "fiches entreprises": "Fiches entreprises", "cours historique": "Cours historique", "analyse financiere": "Analyse financière", "valorisation": "Valorisation", "analyse technique": "Analyse technique", "macro cycle": "Macro et cycle", "hyperscalers": "Hyperscalers", "capex historique": "Capex historique", "chaine valeur": "Chaîne de valeur", "veille evenements": "Veille événements", "non cote": "Non coté", "venture capital": "Venture capital", "crowdfunding": "Crowdfunding", "private equity": "Private equity", "ipo": "IPO", "transactions": "Transactions", "positions importees": "Positions importées", "portefeuille": "Portefeuille", "alertes controle": "Alertes et contrôle", "parametres": "Paramètres", "methodologie": "Méthodologie", "glossaire": "Glossaire", "prompt claude": "Prompt Claude", "registre erreurs": "Registre des erreurs", "journal hypotheses": "Journal des hypothèses", "tests fictifs": "Tests fictifs", "historique univers": "Historique univers", "sources automatisation": "Sources et automatisation", "guide scores": "Guide des scores", "score ensemble": "Score d'ensemble", "app scores": "App scores", "app archives": "App archives", "app recalcul": "App recalcul", "synthese investissement": "Synthèse investissement", "synthese": "Synthèse", "pepites a surveiller": "Pépites à surveiller", "biotech non cotees": "Biotech non cotées", "biotech maturite": "Biotech maturité", "scores prospectifs": "Scores prospectifs", "alertes actualites": "Alertes actualités", "ancien calendrier": "Ancien calendrier", "themes": "Thèmes", "controle quotidien": "Contrôle quotidien", "veille actualites": "Veille actualités"};
+const NOMS_ONGLETS={"app identifiants": "Scores S1, S2, S3", "lire avant": "Lire avant", "retrouver mes onglets": "Retrouver mes onglets", "c1 synthese": "C1 Synthèse", "c2 univers": "C2 Univers", "c3 plan": "C3 Plan", "c4 alertes": "C4 Alertes", "referentiel": "Référentiel", "fiches entreprises": "Fiches entreprises", "cours historique": "Cours historique", "analyse financiere": "Analyse financière", "valorisation": "Valorisation", "analyse technique": "Analyse technique", "macro cycle": "Macro et cycle", "hyperscalers": "Hyperscalers", "capex historique": "Capex historique", "chaine valeur": "Chaîne de valeur", "veille evenements": "Veille événements", "non cote": "Non coté", "venture capital": "Venture capital", "crowdfunding": "Crowdfunding", "private equity": "Private equity", "ipo": "IPO", "transactions": "Transactions", "positions importees": "Positions importées", "portefeuille": "Portefeuille", "alertes controle": "Alertes et contrôle", "parametres": "Paramètres", "methodologie": "Méthodologie", "glossaire": "Glossaire", "prompt claude": "Prompt Claude", "registre erreurs": "Registre des erreurs", "journal hypotheses": "Journal des hypothèses", "tests fictifs": "Tests fictifs", "historique univers": "Historique univers", "sources automatisation": "Sources et automatisation", "guide scores": "Guide des scores", "score ensemble": "Score d'ensemble", "app scores": "App scores", "app archives": "App archives", "app recalcul": "App recalcul", "synthese investissement": "Synthèse investissement", "synthese": "Synthèse", "pepites a surveiller": "Pépites à surveiller", "biotech non cotees": "Biotech non cotées", "biotech maturite": "Biotech maturité", "scores prospectifs": "Scores prospectifs", "alertes actualites": "Alertes actualités", "ancien calendrier": "Ancien calendrier", "themes": "Thèmes", "controle quotidien": "Contrôle quotidien", "veille actualites": "Veille actualités"};
 const nomAff=n=>{ const brut=String(n).replace(/^[^\p{L}\p{N}]+/u,"").trim(); if(!brut) return String(n);
   const c=brut.match(/^(c\d)_/i); let r=brut.replace(/^(\d+b?_)/i,"").replace(/_/g," ").trim();
   const cle=r.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -339,7 +339,10 @@ function zone(q){
  z.innerHTML=(total?html:`<p class="vide">Rien trouvé pour « ${esc(q)} »${attente?` (encore ${attente} onglets à lire)`:""}.</p>`);
  z.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{filtreEnAttente=q;location.hash="o-"+b.dataset.o});
 }
+/* Colonne servant de titre aux fiches, quand la règle générale (première colonne « valeur, nom… ») donnerait un identifiant. */
+const TITRES={"APP_Identifiants":"Entreprise"};
 function titreIdx(o){
+ if(TITRES[o.nom]){ const k=o.colonnes.findIndex(c=>c[0]===TITRES[o.nom]); if(k>=0) return k; }
  const i=o.colonnes.findIndex(c=>/valeur|nom|titre|entreprise|soci[eé]t|indicateur|rubrique|ticker|actif|instrument|libell/i.test(c[0]));
  return i>=0?i:0;
 }
@@ -374,7 +377,7 @@ function colsAffichees(o){
  if(o.toutes===undefined) o.toutes=(stock.lire("classeur-toutes-v1")||[]).includes(o.id);
  return o.toutes&&base.length<o.colonnes.length?o.colonnes.map((_,i)=>i):base;
 }
-const PRESETS={"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
+const PRESETS={"APP_Identifiants":["Entreprise","S1 /100","S2 /100","S3 /100","Lien confirmé","Ce qui manque"],"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
 const cleOnglet=o=>o.fichier.cle+"|"+o.nom;
 function choixColonnes(o){
  const saved=(stock.lire("classeur-cols-v2")||{})[cleOnglet(o)];
