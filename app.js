@@ -43,7 +43,7 @@ const icone=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONES[
 /* Accès rapides (cartes du haut), choisis d'après la légende « 00_LIRE_AVANT » : [classeur, onglet, icône, grande carte] */
 const PINS=[["cockpit","Aujourd'hui","soleil",1],["base","💼 Investissements","pousse",1],["base","📰 Journal veille","vague",1],
  ["base","Calendrier","lune"],["base","Suivi complet","livre"],["base","C4_Alertes","feuille"],["base","🎯 Verdict","etoile"],["base","🚦 Alertes deux grilles","fleur"]];
-/* Masqués par défaut (une seule fois) : copies et vues dérivées, choisies avec Alexandra le 24/12/2026.
+/* Masqués par défaut (une seule fois) : copies et vues dérivées, choisies le 24/12/2026.
    Clé = classeur|nom simplifié. Elle peut tout réafficher avec « Masquer ». */
 const DEFAUTS_MASQUES=["cockpit|mes-positions","cockpit|veille-actualites","cockpit|calendrier","cockpit|suivi-complet",
  "base|classement-interet","base|fiches-entreprises","base|11-veille-evenements","base|18-positions-importees",
@@ -65,7 +65,7 @@ const estCache=o=>masques.o.includes(o.id);
 const catCachee=c=>masques.c.includes(c);
 const visible=o=>!estCache(o)&&!catCachee(o.cat);
 function appliqueDefautsMasques(){
- /* Applique seulement les défauts pas encore appliqués : un onglet réaffiché par Alexandra ne sera pas remasqué. */
+ /* Applique seulement les défauts pas encore appliqués : un onglet réaffiché à la main ne sera pas remasqué. */
  const ancien=stock.lire("classeur-defauts-v1");   /* v1 = les 13 premiers défauts */
  let faits=stock.lire("classeur-defauts-v2");
  if(!Array.isArray(faits)) faits=ancien?DEFAUTS_MASQUES.slice(0,13):[];
