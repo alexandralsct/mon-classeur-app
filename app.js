@@ -514,9 +514,15 @@ async function chargerParams(){
   lisParams((r&&r.values)||[]); ongs.forEach(x=>{x.regles=null}); if(/^#o-/.test(location.hash)) rendu();
  }catch(e){}
 }
+/* App téléphone (30/12) : couleurs de l'onglet Analyse financière, seuils validés par la propriétaire. [motif, nom, seuil vert, seuil orange, true = plus bas est mieux] */
+const ORDI=window.matchMedia?window.matchMedia("(min-width:900px) and (pointer:fine)").matches:false;
+const SEUILS_FIN=[[/analyse.financiere/,/^croissance ca/,"Croissance du CA",10,0],[/analyse.financiere/,/^marge brute/,"Marge brute",40,20],[/analyse.financiere/,/^marge op/,"Marge opérationnelle",15,5],[/analyse.financiere/,/^marge nette/,"Marge nette",10,3],[/analyse.financiere/,/^fcf margin/,"Marge de free cash-flow",10,0],[/analyse.financiere/,/^dette nette \/ ebitda/,"Dette nette / EBITDA",1,3,"bas","x"],[/analyse.financiere/,/^roe/,"ROE",15,8],[/analyse.financiere/,/^roic/,"ROIC",12,6],[/analyse.financiere/,/^roce/,"ROCE",12,6],[/analyse.financiere/,/^croissance bpa/,"Croissance du BPA",10,0],[/analyse.financiere/,/^dilution/,"Dilution annuelle",0,3,"bas"],
+ [/valorisation/,/^per \(x\)/,"PER",15,25,"bas","x"],[/valorisation/,/^peg/,"PEG",1,2,"bas","x"],[/valorisation/,/^price.to.book/,"Price-to-Book",1.5,3,"bas","x"],[/valorisation/,/^ev\/ebitda/,"EV/EBITDA",10,15,"bas","x"],[/valorisation/,/^fcf yield/,"FCF Yield",5,2],[/valorisation/,/^dividend yield/,"Dividend Yield",3,1,"haut","%","gris"],
+ [/app_s2|s2 par horizon/,/^s2 \d/,"S2","glob","glob","haut","pts"],[/app_s2|s2 par horizon/,/^couverture/,"Couverture",60,40,"haut","frac"]];
 function regle(o,i){
  o.regles=o.regles||{}; if(i in o.regles) return o.regles[i];
  const n=norm(o.colonnes[i][0]), nombre=o.colonnes[i][1]==="nombre"; let r=null;
+ if(!ORDI){ const t=norm(o.nom||""), f=SEUILS_FIN.find(x=>x[0].test(t)&&x[1].test(n)); if(f) return o.regles[i]="fin:"+SEUILS_FIN.indexOf(f); }
  if(/^rsi/.test(n)) r="rsi";
  else if(/^per\b/.test(n)) r="per";
  else if(/score prospectif/.test(n)) r="scorepro";
@@ -532,6 +538,12 @@ function regle(o,i){
 /* Nuance : jamais « bon / mauvais » à partir d'un seul chiffre. vert = au-dessus du seuil « fort » que tu as fixé, ambre = zone à regarder, gris = sous surveillance. */
 function jauge(r,x,brut){
  const P=params;
+ if(/^fin:/.test(r)){ let [,,nom,v,o,sens,unite,bas]=SEUILS_FIN[+r.slice(4)]; const u=unite==="x"?"":unite==="pts"?"/100":" %", nb=y=>String(y).replace(".",",");
+  if(v==="glob"){ v=P.globOk; o=P.globBas; } if(unite==="frac"&&Math.abs(x)<=1.0001) x=Math.round(x*100);
+  const t=(c,txt)=>({c,g:c==="ok"?"▲":c==="panne"?"▼":"●",t:`${nom} : ${txt}. Seuils généraux, à nuancer selon le secteur ; pas un conseil.`});
+  if(nom==="PER"&&x<0) return t("panne","négatif, l'entreprise perd de l'argent");
+  if(sens!=="bas"){ if(x>=v) return t("ok",`bon (≥ ${nb(v)}${u})`); if(x>=o) return t("veille",`moyen (${nb(o)} à ${nb(v)}${u})`); return t(bas==="gris"?"neutre":"panne",bas==="gris"?`faible (< ${nb(o)}${u}), ce n'est pas un défaut`:`faible (< ${nb(o)}${u})`); }
+  if(x<=v) return t("ok",x<0&&nom.includes("Dette")?"trésorerie supérieure à la dette":`bon (≤ ${nb(v)}${u})`); if(x<=o) return t("veille",`moyen (${nb(v)} à ${nb(o)}${u})`); return t("panne",`élevé (> ${nb(o)}${u})`); }
  if(r==="rsi"){ if(x>=P.rsiHaut) return {c:"veille",g:"▲",t:`RSI ${x} : zone de surachat (≥ ${P.rsiHaut}). Repère indicatif, pas un signal.`}; if(x<=P.rsiBas) return {c:"veille",g:"▼",t:`RSI ${x} : zone de survente (≤ ${P.rsiBas}). Repère indicatif, pas un signal.`}; return null; }
  if(r==="per"){ if(x<0) return {c:"veille",g:"⚠",t:"PER négatif : l'entreprise n'est pas bénéficiaire."}; if(P.per!=null&&x>P.per) return {c:"veille",g:"▲",t:`PER au-dessus du maximum que tu as fixé (${P.per}).`}; return null; }
  if(r==="scorepro"){ if(x>=P.proFort) return {c:"ok",g:"▲",bar:x,t:`Score qualité ≥ ${P.proFort} (seuil « fort »). Jugement saisi, sourcé et daté dans l'onglet « Scores prospectifs » ; ce n'est pas le score S2 de Discovery.`}; if(x>=P.proMod) return {c:"veille",g:"●",bar:x,t:`Score qualité entre ${P.proMod} et ${P.proFort} (« modéré »). Jugement saisi, sourcé et daté dans l'onglet « Scores prospectifs » ; ce n'est pas le score S2 de Discovery.`}; return {c:"neutre",g:"▼",bar:x,t:`Score qualité < ${P.proMod} : sous surveillance, quel que soit le repli. Jugement saisi, sourcé et daté dans l'onglet « Scores prospectifs » ; ce n'est pas le score S2 de Discovery.`}; }
@@ -587,6 +599,36 @@ const AIDE_ONGLETS=[
 <li><b>Risque de financement</b> : déduit de l'autonomie. Peu de mois devant soi : une levée, souvent avec dilution, est probable bientôt.</li>
 <li><b>Probabilité ajustée</b> : la chance de base de la phase, plus ou moins un ajustement justifié.</li>
 <li><b>Lecture croisée</b> : le potentiel de l'entreprise (score prospectif) face à sa chance réelle d'aboutir.</li></ul>`],
+ [/valorisation/i,`<h4>Les couleurs</h4><p>Vert = bon marché, orange = prix moyen, rouge = cher, d'après des seuils généraux. Touche une valeur pour voir son seuil. Une entreprise qui grandit vite est souvent « chère » sans être un mauvais achat : compare plutôt avec des entreprises du même secteur.</p>
+<h4>Les chiffres de départ</h4><ul>
+<li><b>Capitalisation</b> : cours × nombre d'actions. C'est le prix de toute l'entreprise en bourse.</li>
+<li><b>Dette nette</b> : dettes moins trésorerie. Négative : l'entreprise a plus d'argent que de dettes.</li>
+<li><b>BPA</b> (bénéfice par action) : bénéfice net divisé par le nombre d'actions.</li>
+<li><b>Valeur comptable / action</b> : ce que valent les fonds propres inscrits au bilan, par action.</li>
+<li><b>EBITDA</b> : ce que rapporte l'activité avant intérêts, impôts et usure du matériel (amortissements).</li>
+<li><b>Free cash-flow</b> (FCF) : l'argent réellement disponible une fois les investissements payés.</li></ul>
+<h4>Les ratios</h4><ul>
+<li><b>PER</b> : cours ÷ BPA. Le nombre d'années de bénéfice actuel que tu paies : 15 = 15 ans. Négatif : l'entreprise perd de l'argent.</li>
+<li><b>PEG</b> : PER ÷ croissance attendue du BPA (en %). Le PER corrigé de la croissance : vers 1, le prix est cohérent avec la croissance.</li>
+<li><b>Price-to-Book</b> : cours ÷ valeur comptable par action. Sous 1, tu paies moins que les fonds propres au bilan. Peu parlant pour les entreprises de logiciel.</li>
+<li><b>EV/EBITDA</b> : EV (valeur d'entreprise) = capitalisation + dette nette, divisée par l'EBITDA. Permet de comparer des entreprises plus ou moins endettées.</li>
+<li><b>FCF Yield</b> : free cash-flow ÷ capitalisation. Ce que l'entreprise « rapporterait » chaque année en argent disponible si tu l'achetais en entier.</li>
+<li><b>Dividend Yield</b> : dividende annuel ÷ cours. Ce que tu touches chaque année en dividendes, en % du prix.</li>
+<li><b>PER historique / pairs</b> et <b>Comparables</b> : le PER comparé à celui des années passées ou des concurrents.</li>
+<li><b>Qualité données /5</b> : la fiabilité des chiffres de la ligne.</li></ul>`],
+ [/app_s2|s2 par horizon/i,`<h4>Ce que mesure le S2</h4><p>Le S2 est une note sur 100 du <b>potentiel à long terme</b> de l'entreprise, calculée par Observatoire (Discovery). Elle cherche si l'entreprise répond à des besoins qui vont grandir, d'après des scénarios d'avenir. C'est une <b>hypothèse</b>, pas une mesure ni un conseil, et elle n'est pas reliée à ton score qualité.</p>
+<h4>Les trois horizons</h4><ul>
+<li><b>S2 0-3 ans</b> : le potentiel à court terme.</li><li><b>S2 3-7 ans</b> : à moyen terme.</li><li><b>S2 7-15 ans</b> : à long terme.</li></ul>
+<p>Exemple : 82 / 66 / 51 veut dire un potentiel fort aujourd'hui, qui s'affaiblit avec le temps d'après les scénarios retenus.</p>
+<h4>Les couleurs</h4><p>Mêmes seuils que ton signal global (21_Parametres) : vert à partir de 65, rouge sous 40, orange entre les deux. Pour la couverture : vert à partir de 60 %, rouge sous 40 %.</p>
+<h4>Les autres colonnes</h4><ul>
+<li><b>Couverture</b> : la part des critères effectivement renseignés (0,41 = 41 %). Observatoire demande au moins 60 % pour une note solide.</li>
+<li><b>Confiance</b> : faible, moyenne ou forte, selon la couverture et la qualité des preuves. « Faible » : la note peut beaucoup bouger.</li>
+<li><b>État du S2</b> : « Évalué provisoirement » tant que la confiance reste faible.</li>
+<li><b>Besoins futurs</b>, <b>scénarios</b>, <b>trajectoires actuelles</b> : les hypothèses d'avenir qui ont servi au calcul.</li>
+<li><b>Œuvres</b> : les romans d'anticipation qui ont inspiré les scénarios.</li>
+<li><b>Fait : …</b> : ce qui a été vérifié dans des sources (N/D = rien de vérifié).</li>
+<li><b>Ce qui manque</b> : ce qu'il faut ajouter pour que la note devienne fiable.</li></ul>`],
  [/biotech\s+non\s+cot/i,`<h4>Les mots de cet onglet</h4><ul>
 <li><b>Non coté</b> : la société n'est pas en bourse. On ne peut pas acheter ses actions, donc il n'y a ni cours ni signal.</li>
 <li><b>Levée de fonds</b> : la société reçoit de l'argent d'investisseurs privés en échange d'une part de son capital.</li>
