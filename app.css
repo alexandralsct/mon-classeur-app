@@ -243,3 +243,4 @@ th .fl{font-style:normal;margin-left:3px;color:var(--ink)}
 
 .pied .lien{background:none;border:0;padding:0;font:inherit;color:var(--ink);text-decoration:underline;cursor:pointer;text-transform:inherit;letter-spacing:inherit}
 .calc{display:block;font-size:.72rem;font-weight:400;opacity:.75;white-space:normal}
+.feuille dt.groupe-s2{grid-column:1/-1;margin-top:12px;padding-top:10px;border-top:1.5px solid var(--ink);font-weight:700;opacity:1}

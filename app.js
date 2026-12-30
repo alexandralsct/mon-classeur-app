@@ -13,7 +13,7 @@ const GROUPES = [
  ["Au quotidien", ["💼 Investissements","🎯 Verdict","Suivi complet","32_Score_Ensemble","🚦 Alertes deux grilles","📰 Journal veille","Calendrier","🧭 Mon plan"]],
  ["Anciens onglets", ["Synthese investissement","Contrôle quotidien","Suivi cours de la bourse","🏆 Classement intérêt","🌱 Pépites à surveiller","Fiches entreprises","🧬 Biotech maturité","🧬 Biotech non cotées","📝 Scores prospectifs","🗂️ Taxonomie"]],
  ["Données et fiches", ["01_Referentiel","02_Fiches_entreprises","03_Cours_Historique"]],
- ["Analyse", ["APP_Identifiants","04_Analyse_Financiere","05_Valorisation","06_Analyse_Technique"]],
+ ["Analyse", ["APP_Identifiants","APP_S2","04_Analyse_Financiere","05_Valorisation","06_Analyse_Technique"]],
  ["Marché", ["07_Macro_Cycle","08_Hyperscalers","09_Capex_Historique","10_Chaine_Valeur","11_Veille_Evenements"]],
  ["Non coté", ["12_Non_Cote","13_Venture_Capital","14_Crowdfunding","15_Private_Equity","16_IPO"]],
  ["Positions", ["17_Transactions","18_Positions_Importees","19_Portefeuille"]],
@@ -79,7 +79,7 @@ function appliqueDefautsMasques(){
 const norm=t=>String(t).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* Affichage : retire les symboles/émojis en tête du nom d'onglet (le vrai nom reste utilisé en interne). */
-const NOMS_ONGLETS={"app identifiants": "Scores S1, S2, S3", "lire avant": "Lire avant", "retrouver mes onglets": "Retrouver mes onglets", "c1 synthese": "C1 Synthèse", "c2 univers": "C2 Univers", "c3 plan": "C3 Plan", "c4 alertes": "C4 Alertes", "referentiel": "Référentiel", "fiches entreprises": "Fiches entreprises", "cours historique": "Cours historique", "analyse financiere": "Analyse financière", "valorisation": "Valorisation", "analyse technique": "Analyse technique", "macro cycle": "Macro et cycle", "hyperscalers": "Hyperscalers", "capex historique": "Capex historique", "chaine valeur": "Chaîne de valeur", "veille evenements": "Veille événements", "non cote": "Non coté", "venture capital": "Venture capital", "crowdfunding": "Crowdfunding", "private equity": "Private equity", "ipo": "IPO", "transactions": "Transactions", "positions importees": "Positions importées", "portefeuille": "Portefeuille", "alertes controle": "Alertes et contrôle", "parametres": "Paramètres", "methodologie": "Méthodologie", "glossaire": "Glossaire", "prompt claude": "Prompt Claude", "registre erreurs": "Registre des erreurs", "journal hypotheses": "Journal des hypothèses", "tests fictifs": "Tests fictifs", "historique univers": "Historique univers", "sources automatisation": "Sources et automatisation", "guide scores": "Guide des scores", "score ensemble": "Score d'ensemble", "app scores": "App scores", "app archives": "App archives", "app recalcul": "App recalcul", "synthese investissement": "Synthèse investissement", "synthese": "Synthèse", "pepites a surveiller": "Pépites à surveiller", "biotech non cotees": "Biotech non cotées", "biotech maturite": "Biotech maturité", "scores prospectifs": "Scores prospectifs", "alertes actualites": "Alertes actualités", "ancien calendrier": "Ancien calendrier", "themes": "Thèmes", "controle quotidien": "Contrôle quotidien", "veille actualites": "Veille actualités"};
+const NOMS_ONGLETS={"app identifiants": "Scores S1, S2, S3", "lire avant": "Lire avant", "retrouver mes onglets": "Retrouver mes onglets", "c1 synthese": "C1 Synthèse", "c2 univers": "C2 Univers", "c3 plan": "C3 Plan", "c4 alertes": "C4 Alertes", "referentiel": "Référentiel", "fiches entreprises": "Fiches entreprises", "cours historique": "Cours historique", "analyse financiere": "Analyse financière", "valorisation": "Valorisation", "analyse technique": "Analyse technique", "macro cycle": "Macro et cycle", "hyperscalers": "Hyperscalers", "capex historique": "Capex historique", "chaine valeur": "Chaîne de valeur", "veille evenements": "Veille événements", "non cote": "Non coté", "venture capital": "Venture capital", "crowdfunding": "Crowdfunding", "private equity": "Private equity", "ipo": "IPO", "transactions": "Transactions", "positions importees": "Positions importées", "portefeuille": "Portefeuille", "alertes controle": "Alertes et contrôle", "parametres": "Paramètres", "methodologie": "Méthodologie", "glossaire": "Glossaire", "prompt claude": "Prompt Claude", "registre erreurs": "Registre des erreurs", "journal hypotheses": "Journal des hypothèses", "tests fictifs": "Tests fictifs", "historique univers": "Historique univers", "sources automatisation": "Sources et automatisation", "guide scores": "Guide des scores", "score ensemble": "Score d'ensemble", "app scores": "App scores", "app s2": "S2 par horizon", "app archives": "App archives", "app recalcul": "App recalcul", "synthese investissement": "Synthèse investissement", "synthese": "Synthèse", "pepites a surveiller": "Pépites à surveiller", "biotech non cotees": "Biotech non cotées", "biotech maturite": "Biotech maturité", "scores prospectifs": "Scores prospectifs", "alertes actualites": "Alertes actualités", "ancien calendrier": "Ancien calendrier", "themes": "Thèmes", "controle quotidien": "Contrôle quotidien", "veille actualites": "Veille actualités"};
 const nomAff=n=>{ const brut=String(n).replace(/^[^\p{L}\p{N}]+/u,"").trim(); if(!brut) return String(n);
   const c=brut.match(/^(c\d)_/i); let r=brut.replace(/^(\d+b?_)/i,"").replace(/_/g," ").trim();
   const cle=r.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
@@ -234,7 +234,7 @@ function chargerOnglet(o){
  o.enCours=(async()=>{
   try{
    const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'"+o.nom.replace(/'/g,"''")+"'"});
-   analyse(o,(r&&r.values)||[]); if(o.nom==="APP_Identifiants") await datesScores(o); o.charge=true; o.erreur="";
+   analyse(o,(r&&r.values)||[]); if(o.nom==="APP_Identifiants") await Promise.all([datesScores(o),lisS2(o)]); if(o.nom==="APP_S2") o.intro=INTRO_S2; o.charge=true; o.erreur="";
   }catch(e){ o.erreur=msg(e); }
   o.enCours=null;
  })();
@@ -242,11 +242,11 @@ function chargerOnglet(o){
 }
 /* Dates de S1, S2 et S3, lues par intitulé dans « APP_Scores » (même clé que le classeur : le nom de l'entreprise).
    La colonne générale (« Date de calcul (apps) » ou « Date de référence… ») vaut pour S1 et S3 : c'est la date des derniers cours utilisés, pas celle du calcul.
-   S2 a sa propre colonne « Date S2 … », date du calcul dans Discovery. */
+   Lecture limitée aux colonnes A à C : les anciens S2 de cet onglet ne sont jamais lus. Le S2 vient d'« APP_S2 ». */
 function lisDates(vals){
  const e=(vals[0]||[]).map(c=>norm(c||"")), trouve=re=>e.findIndex(c=>re.test(c));
  const gen=e.findIndex(c=>/^date de (calcul|reference)/.test(c)&&!/s2/.test(c)), propre=n=>trouve(new RegExp("^date.*s"+n));
- const col={s1:propre(1)>=0?propre(1):gen,s2:propre(2),s3:propre(3)>=0?propre(3):gen}, m=new Map();
+ const col={s1:propre(1)>=0?propre(1):gen,s3:propre(3)>=0?propre(3):gen}, m=new Map();
  vals.slice(1).forEach(l=>{ const n=norm(l[0]||"").trim(); if(!n||m.has(n)) return;
   const d={}; for(const k in col) d[k]=col[k]>=0?String(l[col[k]]??"").trim():""; m.set(n,d); });
  return m;
@@ -254,13 +254,70 @@ function lisDates(vals){
 async function datesScores(o){
  try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_Scores'!A1:Z"}); o.datesCalc=lisDates((r&&r.values)||[]); }
  catch(e){ o.datesCalc=null; }
- o.intro=o.datesCalc?"Sous chaque note : sa date. Ces notes ne suivent pas les cours du jour.":"Dates non lues : ces notes ne suivent pas les cours du jour.";
+ introScores(o);
+}
+function introScores(o){
+ const d=o.datesCalc?"Sous S1 et S3 : leur date. Sous S2 : couverture et confiance. Ces notes ne suivent pas les cours du jour.":"Dates de S1 et S3 non lues : ces notes ne suivent pas les cours du jour.";
+ o.intro=(o.s2Lu===false?"S2 : lecture impossible pour le moment, aucun ancien chiffre n'est affiché. ":INTRO_S2+" ")+d;
+}
+/* S2 (Discovery) : lu dans « APP_S2 » par intitulé de colonne, relié par Valeur_ID, jamais par le nom.
+   Trois horizons séparés, sans moyenne ni total. Valeur absente = N/D, sans repli sur un ancien chiffre. */
+const INTRO_S2="S2 : hypothèses de Discovery sur trois horizons séparés, jamais additionnés. Ni prévision, ni conseil.";
+const HORIZONS=["0-3","3-7","7-15"], reS2=h=>new RegExp("^s2 "+h+" ans");
+function colonnesS2(vals){
+ const e=(vals[0]||[]).map(c=>String(c??"").trim()), n=e.map(norm);
+ const id=n.indexOf("valeur_id"), notes=HORIZONS.map(h=>n.findIndex(c=>reS2(h).test(c)));
+ if(id<0||notes.some(i=>i<0)) return null;
+ const etat=n.findIndex(c=>/^etat du s2/.test(c)), tete=etat<0?notes:[...notes,etat];
+ const repris=new Set([id,...tete]), reste=e.map((_,i)=>i).filter(i=>e[i]&&!repris.has(i)&&!/^(nom dans le tableau|isin)$/.test(n[i]));
+ const lignes=new Map(); vals.slice(1).forEach(l=>{ const k=String(l[id]??"").trim(); if(k&&!lignes.has(k)) lignes.set(k,l); });
+ const titre=i=>/^(ce qui manque|date de calcul|methode|remarque|lien avec le tableau)$/.test(n[i])?e[i]+" (S2)":e[i];
+ return {tete,reste,lignes,titre,nbNotes:notes.length};
+}
+async function lisS2(o){
+ let s=null;
+ try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_S2'!A1:AZ"}); s=colonnesS2((r&&r.values)||[]); }catch(e){}
+ poseS2(o,s); introScores(o);
+}
+function poseS2(o,s){
+ o.s2Lu=!!s;
+ const id=o.colonnes.findIndex(c=>norm(c[0])==="valeur_id"), anc=o.colonnes.findIndex(c=>/^s2 /.test(norm(c[0])));
+ const manque=o.colonnes.findIndex(c=>/^ce qui manque/.test(norm(c[0]))), place=anc>=0?anc:o.colonnes.length;
+ const tete=s?s.tete.map((i,k)=>[s.titre(i),k<s.nbNotes?"nombre":"texte"]):HORIZONS.map(h=>["S2 "+h+" ans /100 (hypothèse)","nombre"]);
+ const pose=(l,milieu,fin)=>[...l.slice(0,place),...milieu,...l.slice(anc>=0?anc+1:place),...fin];
+ o.lignes=o.lignes.map(l=>{
+  const r=s&&id>=0?s.lignes.get(String(l[id]).trim()):null, val=i=>String(r[i]??"").trim();
+  const c=l.slice();
+  if(manque>=0){ /* le classeur décrit encore l'ancien S2 : cette phrase est remplacée par l'état réel d'APP_S2 */
+   const t=c[manque].replace(/S2 :[^.]*\.\s*/g,"").trim(); c[manque]=!s||r||/^(hors périmètre|doublon)/.test(t)?t:(t+" S2 : valeur absente d'APP_S2.").trim(); }
+  return pose(c,s?s.tete.map((i,k)=>r?(val(i)||(k<s.nbNotes?"N/D":"")):(k<s.nbNotes?"N/D":"")):HORIZONS.map(()=>"non lu"),s?s.reste.map(i=>r?val(i):""):[]);
+ });
+ o.colonnes=pose(o.colonnes,tete,s?s.reste.map(i=>[s.titre(i),"texte"]):[]);
+ o.regles=null; o.affich=null;
+}
+/* Sous un S2 : sa couverture et sa confiance, prises sur la même ligne et pour le même horizon. */
+function noteS2(o,i,l){
+ const h=(norm(o.colonnes[i][0]).match(/^s2 (\d+-\d+) ans/)||[])[1]; if(!h||parseNb(l[i])===null) return "";
+ const v=re=>{ const k=o.colonnes.findIndex(c=>re.test(norm(c[0]))); return k<0?"":l[k]; };
+ const c=parseNb(v(new RegExp("^couverture "+h+" ans"))), f=v(new RegExp("^confiance "+h+" ans"));
+ return `<small class="calc">couverture ${c===null?"N/D":Math.round(c*100)+" %"} · confiance ${esc(f||"N/D")}</small>`;
 }
 function dateNote(o,i,l){
+ if(o.nom==="APP_S2") return noteS2(o,i,l);
  if(o.nom!=="APP_Identifiants"||o.datesCalc===undefined) return "";
  const s=(norm(o.colonnes[i][0]).match(/^(s[123]) /)||[])[1]; if(!s||parseNb(l[i])===null) return "";
+ if(s==="s2") return noteS2(o,i,l);
  const d=o.datesCalc?(o.datesCalc.get(norm(l[titreIdx(o)]||"").trim())||{})[s]:null;
- return `<small class="calc">${o.datesCalc?(d?({s1:"référence ",s2:"calculé le ",s3:"cours du "})[s]+esc(d):"sans date"):"date non lue"}</small>`;
+ return `<small class="calc">${o.datesCalc?(d?({s1:"référence ",s3:"cours du "})[s]+esc(d):"sans date"):"date non lue"}</small>`;
+}
+/* Fiche d'une valeur : les hypothèses et les faits sont annoncés séparément. */
+function titreGroupe(o,i,l){
+ if(o.nom!=="APP_Identifiants"&&o.nom!=="APP_S2") return "";
+ const g=k=>(norm(o.colonnes[k][0]).match(/^(hypothese|fait) :/)||[])[1]||"", x=g(i);
+ let p=i-1; while(p>=0&&l[p]==="") p--;
+ const avant=p>=0?g(p):"";
+ if(x===avant) return "";
+ return `<dt class="groupe-s2">${x==="hypothese"?"Hypothèses de Discovery (non vérifiées)":x==="fait"?"Faits et sources (N/D = non vérifié)":"Autres informations"}</dt>`;
 }
 async function prechauffe(){
  const file=ongs.filter(o=>visible(o)&&!o.charge);
@@ -362,7 +419,7 @@ function zone(q){
  z.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{filtreEnAttente=q;location.hash="o-"+b.dataset.o});
 }
 /* Colonne servant de titre aux fiches, quand la règle générale (première colonne « valeur, nom… ») donnerait un identifiant. */
-const TITRES={"APP_Identifiants":"Entreprise"};
+const TITRES={"APP_Identifiants":"Entreprise","APP_S2":"Nom dans le tableau"};
 function titreIdx(o){
  if(TITRES[o.nom]){ const k=o.colonnes.findIndex(c=>c[0]===TITRES[o.nom]); if(k>=0) return k; }
  const i=o.colonnes.findIndex(c=>/valeur|nom|titre|entreprise|soci[eé]t|indicateur|rubrique|ticker|actif|instrument|libell/i.test(c[0]));
@@ -399,12 +456,13 @@ function colsAffichees(o){
  if(o.toutes===undefined) o.toutes=(stock.lire("classeur-toutes-v1")||[]).includes(o.id);
  return o.toutes&&base.length<o.colonnes.length?o.colonnes.map((_,i)=>i):base;
 }
-const PRESETS={"04_Analyse_Financiere":["Entreprise","Période","CA","Croissance CA %","Marge opérationnelle %","Marge nette %","ROE %","Date source"],"05_Valorisation":["Entreprise","Cours","Devise","Capitalisation","BPA","PER (x)","Price-to-Book (x)","FCF Yield %"],"06_Analyse_Technique":["Entreprise","Cours","RSI (14)","Écart MM50","Écart MM200","MACD","Signal MACD","Lecture technique"],"APP_Identifiants":["Entreprise","S1 /100","S2 /100","S3 /100","Lien confirmé","Ce qui manque"],"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
+const PRESETS={"04_Analyse_Financiere":["Entreprise","Période","CA","Croissance CA %","Marge opérationnelle %","Marge nette %","ROE %","Date source"],"05_Valorisation":["Entreprise","Cours","Devise","Capitalisation","BPA","PER (x)","Price-to-Book (x)","FCF Yield %"],"06_Analyse_Technique":["Entreprise","Cours","RSI (14)","Écart MM50","Écart MM200","MACD","Signal MACD","Lecture technique"],"APP_Identifiants":["Entreprise","S1 /100","S2 0-3 ans","S2 3-7 ans","S2 7-15 ans","État du S2","S3 /100","Lien confirmé","Ce qui manque"],"APP_S2":["Nom dans le tableau","S2 0-3 ans","S2 3-7 ans","S2 7-15 ans","État du S2","Date de calcul"],"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
 const cleOnglet=o=>o.fichier.cle+"|"+o.nom;
 function choixColonnes(o){
  const saved=(stock.lire("classeur-cols-v2")||{})[cleOnglet(o)];
  let idx=[];
- if(saved) idx=saved.map(nom=>o.colonnes.findIndex(c=>c[0]===nom)).filter(i=>i>=0);
+ /* un ancien choix qui contenait la colonne unique « S2 /100 » garde les trois horizons à sa place */
+ if(saved) idx=saved.flatMap(nom=>o.nom==="APP_Identifiants"&&/^s2 \/100/.test(norm(nom))?HORIZONS.map(h=>o.colonnes.findIndex(c=>reS2(h).test(norm(c[0])))):[o.colonnes.findIndex(c=>c[0]===nom)]).filter(i=>i>=0);
  else if(PRESETS[o.nom]) idx=PRESETS[o.nom].map(p=>o.colonnes.findIndex(c=>norm(c[0]).startsWith(norm(p)))).filter(i=>i>=0);
  return idx.length?[...new Set(idx)]:null;
 }
@@ -428,7 +486,7 @@ function largeurs(o,aff){
   const t=nettoie(o.colonnes[i][0]);
   const mot=Math.max(...t.split(/\s+/).map(m=>m.length),1);
   const entete=Math.ceil(Math.max(mot,Math.ceil(t.length/2))*1.15);
-  return Math.min(Math.max(ref,Math.min(entete,11),o.datesCalc!==undefined&&/^s[123] /.test(norm(o.colonnes[i][0]))?11:3),nombre?14:(moy>50?34:18));
+  return Math.min(Math.max(ref,Math.min(entete,11),(o.datesCalc!==undefined||o.nom==="APP_S2")&&/^s[123] /.test(norm(o.colonnes[i][0]))?12:3),nombre?14:(moy>50?34:18));
  });
 }
 /* ===== Couleurs (bon / moyen / à surveiller) et tri ===== */
@@ -515,7 +573,7 @@ function valTri(v,nombre){
 function chargeTri(o){ const m=stock.lire("classeur-tri-v1")||{}, t=m[cleOnglet(o)]; if(!t) return null;
  const i=o.colonnes.findIndex(c=>c[0]===t.col); return i<0?null:{i,dir:t.dir}; }
 function sauveTri(o){ const m=stock.lire("classeur-tri-v1")||{}; if(o.tri) m[cleOnglet(o)]={col:o.colonnes[o.tri.i][0],dir:o.tri.dir}; else delete m[cleOnglet(o)]; stock.ecrire("classeur-tri-v1",m); }
-function choisitTri(o,i,dir){ const nombre=o.colonnes[i][1]==="nombre";
+function choisitTri(o,i,dir){ const nombre=(o.colonnes[i]||[])[1]==="nombre";
  o.tri=(i===null||i===undefined)?null:{i,dir:dir||(nombre?-1:1)}; sauveTri(o); }
 function trier(rows,o){
  if(!o.tri) return rows; const {i,dir}=o.tri, nombre=o.colonnes[i][1]==="nombre";
@@ -537,7 +595,7 @@ function listeSections(o,q){
  }).join("");
  const note=o.sections.some(s=>s.colonnes.some(c=>/score prospectif|score qualit/i.test(c[0]))||s.lignes.some(l=>l.some(v=>/score prospectif/i.test(v))))
   ?`<p class="legende mono"><span class="v ok"><i>▲</i>favorable / seuil « fort »</span><span class="v veille"><i>●</i>modéré ou zone à regarder</span><span class="v neutre"><i>▼</i>sous surveillance</span><span class="v panne"><i>▼</i>défavorable</span></p>
-   <p class="seuils mono"><b>Score qualité (7 critères)</b> : jugement saisi, sourcé et daté dans l'onglet « Scores prospectifs » du classeur de base (grille sur 100). Ce n'est pas le score S2 de Discovery, qui n'est pas relié à ce classeur. Vert ≥ ${params.proFort} (fort), ambre ${params.proMod} à ${params.proFort-1} (modéré), gris en dessous. <b>Score global</b> : moyenne pondérée prix 40 % · technique 35 % · valorisation 25 %, sans tenir compte de l'action ni du score qualité. Repères, pas des recommandations.</p>`:"";
+   <p class="seuils mono"><b>Score qualité (7 critères)</b> : jugement saisi, sourcé et daté dans l'onglet « Scores prospectifs » du classeur de base (grille sur 100). Ce n'est pas le score S2 de Discovery, affiché à part dans « Scores S1, S2, S3 ». Vert ≥ ${params.proFort} (fort), ambre ${params.proMod} à ${params.proFort-1} (modéré), gris en dessous. <b>Score global</b> : moyenne pondérée prix 40 % · technique 35 % · valorisation 25 %, sans tenir compte de l'action ni du score qualité. Repères, pas des recommandations.</p>`:"";
  $("#compte").textContent=total+(total>1?" lignes":" ligne")+(q?" sur "+o.lignes.length:"");
  $("#liste").innerHTML=parts?note+parts:`<p class="vide">Aucune ligne.</p>`;
  const ouvre=e=>{ const r=e.target.closest("[data-r]"); if(!r) return; const s=o.sections[+r.dataset.s]; if(s&&s.po) detail(s.po,s.po.lignes[+r.dataset.r]); };
@@ -595,7 +653,7 @@ function panneauColonnes(o){
 function detail(o,l){
  const t=titreIdx(o), v=document.createElement("div"); v.className="voile"; v.style.setProperty("--c",couleurDe(o.cat));
  v.innerHTML=`<div class="feuille" role="dialog" aria-modal="true" aria-label="Détail"><div class="feuille-tete"><h2>${esc(l[t]||"—")}</h2><button class="bouton fin" id="fermer" type="button">Fermer</button></div>
-  <dl>${o.colonnes.map((c,i)=>l[i]===""?"":`<dt class="mono">${esc(nettoie(c[0]))}</dt><dd>${cel(o,i,l[i],"")}${dateNote(o,i,l)}</dd>`).join("")}</dl></div>`;
+  <dl>${o.colonnes.map((c,i)=>l[i]===""?"":`${titreGroupe(o,i,l)}<dt class="mono">${esc(nettoie(c[0]))}</dt><dd>${cel(o,i,l[i],"")}${dateNote(o,i,l)}</dd>`).join("")}</dl></div>`;
  const ferme=()=>{v.remove();document.removeEventListener("keydown",clav)};
  const clav=e=>{if(e.key==="Escape")ferme()};
  v.addEventListener("click",e=>{if(e.target===v)ferme()});
