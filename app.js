@@ -194,7 +194,7 @@ function analyse(o,vals){
    const nb=Math.max(ent.length,...corps.map(r=>r.length),1);
    const rows=corps.map(r=>Array.from({length:nb},(_,i)=>String(r[i]??""))).filter(r=>r.some(x=>x.trim()!==""));
    const garde=[]; for(let i=0;i<nb;i++) if(!vide(ent[i])||rows.some(r=>r[i].trim()!=="")) garde.push(i);
-   const num=/^[-+−]?\d[\d\s .,]*\s*(€|%|\$|k€|M€|Md€)?$/;
+   const num=/^[-+−]?\d[\d\s .,]*\s*(€|%|\$|k€|M€|Md€|M USD|Md USD)?$/;
    const colonnes=garde.map(i=>{
     const vs=rows.map(r=>r[i].trim()).filter(Boolean);
     const nombre=vs.length>0&&vs.filter(v=>num.test(v)).length/vs.length>=.7;
@@ -219,7 +219,7 @@ function analyse(o,vals){
  const cel=v=>v==null?"":String(v);
  const rows=corps.map(r=>Array.from({length:nb},(_,i)=>cel(r[i]))).filter(r=>r.some(x=>x.trim()!==""));
  const garde=[]; for(let i=0;i<nb;i++) if(cel(entete[i]).trim()!==""||rows.some(r=>r[i].trim()!=="")) garde.push(i);
- const num=/^[-+−]?\d[\d\s .,]*\s*(€|%|\$|k€|M€|Md€)?$/;
+ const num=/^[-+−]?\d[\d\s .,]*\s*(€|%|\$|k€|M€|Md€|M USD|Md USD)?$/;
  o.colonnes=garde.map(i=>{
   const vs=rows.map(r=>r[i].trim()).filter(Boolean);
   const nombre=vs.length>0&&vs.filter(v=>num.test(v)).length/vs.length>=.7;
@@ -377,7 +377,7 @@ function colsAffichees(o){
  if(o.toutes===undefined) o.toutes=(stock.lire("classeur-toutes-v1")||[]).includes(o.id);
  return o.toutes&&base.length<o.colonnes.length?o.colonnes.map((_,i)=>i):base;
 }
-const PRESETS={"APP_Identifiants":["Entreprise","S1 /100","S2 /100","S3 /100","Lien confirmé","Ce qui manque"],"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
+const PRESETS={"04_Analyse_Financiere":["Entreprise","Période","CA","Croissance CA %","Marge opérationnelle %","Marge nette %","ROE %","Date source"],"05_Valorisation":["Entreprise","Cours","Devise","Capitalisation","BPA","PER (x)","Price-to-Book (x)","FCF Yield %"],"06_Analyse_Technique":["Entreprise","Cours","RSI (14)","Écart MM50","Écart MM200","MACD","Signal MACD","Lecture technique"],"APP_Identifiants":["Entreprise","S1 /100","S2 /100","S3 /100","Lien confirmé","Ce qui manque"],"32_Score_Ensemble":["Entreprise","Score qualité","RSI (14)","SCORE D'ENSEMBLE","Signal d'ensemble","ACTION d'ensemble","ACTION actuelle","Comparaison","Pourquoi"],"Suivi complet":["Entreprise / instrument","Cours en €","Bénéfice par action","ACTION (marché)","Score global","Lecture du score","Domaine","Mise à jour du cours"]};
 const cleOnglet=o=>o.fichier.cle+"|"+o.nom;
 function choixColonnes(o){
  const saved=(stock.lire("classeur-cols-v2")||{})[cleOnglet(o)];
@@ -410,8 +410,8 @@ function largeurs(o,aff){
  });
 }
 /* ===== Couleurs (bon / moyen / à surveiller) et tri ===== */
-function parseNb(v){ let s=String(v).replace(/[   ]/g,"").replace(/−/g,"-"); if(!/^[-+]?\d/.test(s)) return null;
- s=s.replace(/[^\d,.\-+]/g,""); if(s.includes(",")) s=s.replace(/\./g,"").replace(",","."); const n=parseFloat(s); return isNaN(n)?null:n; }
+function parseNb(v){ const t=String(v).replace(/\s/g,""), u=/^[-+−]?[\d.,]+Md(€|USD)/.test(t)?1e9:/^[-+−]?[\d.,]+M(€|USD)/.test(t)?1e6:1; let s=String(v).replace(/[   ]/g,"").replace(/−/g,"-"); if(!/^[-+]?\d/.test(s)) return null;
+ s=s.replace(/[^\d,.\-+]/g,""); if(s.includes(",")) s=s.replace(/\./g,"").replace(",","."); const n=parseFloat(s); return isNaN(n)?null:n*u; }
 const ERREUR=/^(#(N\/A|REF!|DIV\/0!|VALUE!|NAME\?|NUM!|NULL!|ERROR!)|err(eur|:\d+))/i;
 /* Seuils : lus en direct dans l'onglet « 21_Parametres » du classeur de base (valeurs par défaut en attendant). Ce sont des repères, pas des recommandations. */
 let params={rsiHaut:70,rsiBas:30,proFort:60,proMod:50,globOk:65,globBas:40,per:null,mm50:20,repliFort:20,repliMod:10,source:"défaut"};
@@ -487,7 +487,7 @@ function avecCouleurs(o){ return o.colonnes.some((c,i)=>regle(o,i)); }
 function valTri(v,nombre){
  v=String(v).trim(); if(v==="") return null;
  const d=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(d) return +new Date(+d[3],d[2]-1,d[1]);
- if(nombre){ const n=parseNb(v); return n===null?v:n; }
+ if(nombre) return parseNb(v);
  return v;
 }
 function chargeTri(o){ const m=stock.lire("classeur-tri-v1")||{}, t=m[cleOnglet(o)]; if(!t) return null;
@@ -521,11 +521,17 @@ function listeSections(o,q){
  const ouvre=e=>{ const r=e.target.closest("[data-r]"); if(!r) return; const s=o.sections[+r.dataset.s]; if(s&&s.po) detail(s.po,s.po.lignes[+r.dataset.r]); };
  $("#liste").onclick=ouvre; $("#liste").onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ if(e.target.closest("[data-r]")){e.preventDefault();ouvre(e);} } };
 }
+/* Onglets d'analyse : les lignes renseignées passent devant tant qu'aucun tri n'est choisi. */
+const ANALYSES={"04_Analyse_Financiere":"Période","05_Valorisation":"Cours","06_Analyse_Technique":"Cours"};
+function repereAnalyse(o){ const nom=ANALYSES[o.nom]; return nom?o.colonnes.findIndex(c=>c[0]===nom):-1; }
 function liste(o,q){
  if(o.sections) return listeSections(o,q);
  if(o.tri===undefined) o.tri=chargeTri(o);
  const rows=trier(o.lignes.map((l,k)=>[l,k]).filter(([l])=>!q||l.some(v=>norm(v).includes(norm(q)))),o);
- $("#compte").textContent=rows.length+(rows.length>1?" lignes":" ligne")+(q?" sur "+o.lignes.length:"");
+ const rep=repereAnalyse(o), remplie=l=>String(l[rep]??"").trim()!=="";
+ if(rep>=0&&!o.tri) rows.sort((a,b)=>(remplie(b[0])?1:0)-(remplie(a[0])?1:0));
+ const nbR=rep>=0?rows.filter(([l])=>remplie(l)).length:0;
+ $("#compte").textContent=rows.length+(rows.length>1?" lignes":" ligne")+(q?" sur "+o.lignes.length:"")+(rep>=0?", dont "+nbR+(nbR>1?" renseignées":" renseignée"):"");
  const cols=o.colonnes; if(!rows.length){$("#liste").innerHTML=`<p class="vide">Aucune ligne.</p>`;return}
  const aff=colsAffichees(o), t=titreIdx(o), autres=aff.filter(i=>i!==t);
  const cachees=cols.length-aff.length, peutTout=colsEssentielles(o).length<cols.length;
@@ -604,4 +610,9 @@ $("#fils").onclick=e=>{ const b=e.target.closest("[data-cat]"); if(!b) return; c
  else location.hash="c-"+slug(c); };
 addEventListener("hashchange",rendu);
 ongs=exemple(); montreInstall(); demarrer();
-if("serviceWorker" in navigator) addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator){
+ /* Quand une nouvelle version prend la main, la page se recharge une fois : plus besoin de fermer et rouvrir l'app. */
+ let dejaPilote=!!navigator.serviceWorker.controller, recharge=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(dejaPilote&&!recharge){ recharge=true; location.reload(); } dejaPilote=true; });
+ addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{}));
+}
