@@ -234,11 +234,32 @@ function chargerOnglet(o){
  o.enCours=(async()=>{
   try{
    const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'"+o.nom.replace(/'/g,"''")+"'"});
-   analyse(o,(r&&r.values)||[]); o.charge=true; o.erreur="";
+   analyse(o,(r&&r.values)||[]); if(o.nom==="APP_Identifiants") await datesScores(o); o.charge=true; o.erreur="";
   }catch(e){ o.erreur=msg(e); }
   o.enCours=null;
  })();
  return o.enCours;
+}
+/* Date de calcul de S1, S2 et S3, lue dans « APP_Scores » (même clé que le classeur : le nom de l'entreprise).
+   La colonne « Date de calcul (apps) » vaut pour S1 et S3 ; S2 n'a une date que si une colonne « Date … S2 » existe. */
+function lisDates(vals){
+ const e=(vals[0]||[]).map(c=>norm(c||"")), trouve=re=>e.findIndex(c=>re.test(c));
+ const gen=e.findIndex(c=>/^date de calcul/.test(c)&&!/s[123]/.test(c)), propre=n=>trouve(new RegExp("^date.*s"+n));
+ const col={s1:propre(1)>=0?propre(1):gen,s2:propre(2),s3:propre(3)>=0?propre(3):gen}, m=new Map();
+ vals.slice(1).forEach(l=>{ const n=norm(l[0]||"").trim(); if(!n||m.has(n)) return;
+  const d={}; for(const k in col) d[k]=col[k]>=0?String(l[col[k]]??"").trim():""; m.set(n,d); });
+ return m;
+}
+async function datesScores(o){
+ try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_Scores'!A1:Z"}); o.datesCalc=lisDates((r&&r.values)||[]); }
+ catch(e){ o.datesCalc=null; }
+ o.intro=o.datesCalc?"Sous chaque note : sa date de calcul. Ces notes ne suivent pas les cours du jour.":"Dates de calcul non lues : ces notes ne suivent pas les cours du jour.";
+}
+function dateNote(o,i,l){
+ if(o.nom!=="APP_Identifiants"||o.datesCalc===undefined) return "";
+ const s=(norm(o.colonnes[i][0]).match(/^(s[123]) /)||[])[1]; if(!s||parseNb(l[i])===null) return "";
+ const d=o.datesCalc?(o.datesCalc.get(norm(l[titreIdx(o)]||"").trim())||{})[s]:null;
+ return `<small class="calc">${o.datesCalc?(d?"le "+esc(d):"sans date"):"date non lue"}</small>`;
 }
 async function prechauffe(){
  const file=ongs.filter(o=>visible(o)&&!o.charge);
@@ -406,7 +427,7 @@ function largeurs(o,aff){
   const t=nettoie(o.colonnes[i][0]);
   const mot=Math.max(...t.split(/\s+/).map(m=>m.length),1);
   const entete=Math.ceil(Math.max(mot,Math.ceil(t.length/2))*1.15);
-  return Math.min(Math.max(ref,Math.min(entete,11),3),nombre?14:(moy>50?34:18));
+  return Math.min(Math.max(ref,Math.min(entete,11),o.datesCalc!==undefined&&/^s[123] /.test(norm(o.colonnes[i][0]))?11:3),nombre?14:(moy>50?34:18));
  });
 }
 /* ===== Couleurs (bon / moyen / à surveiller) et tri ===== */
@@ -535,10 +556,10 @@ function liste(o,q){
  const cols=o.colonnes; if(!rows.length){$("#liste").innerHTML=`<p class="vide">Aucune ligne.</p>`;return}
  const aff=colsAffichees(o), t=titreIdx(o), autres=aff.filter(i=>i!==t);
  const cachees=cols.length-aff.length, peutTout=colsEssentielles(o).length<cols.length;
- const fiche=([l,k])=>`<article class="fiche" tabindex="0" role="button" data-r="${k}"><h3>${montre(l[t]||"—",q)}</h3><dl>${autres.map(i=>l[i]===""?"":`<dt class="mono${String(l[i]).length>28?" long":""}">${esc(nettoie(cols[i][0]))}</dt><dd class="${String(l[i]).length>28?"long":""}">${cel(o,i,l[i],q)}</dd>`).join("")}</dl>${cachees>0?`<p class="plus mono">Toucher pour voir les ${cols.length} champs</p>`:""}</article>`;
+ const fiche=([l,k])=>`<article class="fiche" tabindex="0" role="button" data-r="${k}"><h3>${montre(l[t]||"—",q)}</h3><dl>${autres.map(i=>l[i]===""?"":`<dt class="mono${String(l[i]).length>28?" long":""}">${esc(nettoie(cols[i][0]))}</dt><dd class="${String(l[i]).length>28?"long":""}">${cel(o,i,l[i],q)}${dateNote(o,i,l)}</dd>`).join("")}</dl>${cachees>0?`<p class="plus mono">Toucher pour voir les ${cols.length} champs</p>`:""}</article>`;
  $("#liste").innerHTML=`<div class="barre"><div class="tri"><label for="tri">Trier par</label><select id="tri"><option value="">Ordre du classeur</option>${cols.map((c,i)=>`<option value="${i}"${o.tri&&o.tri.i===i?" selected":""}>${esc(nettoie(c[0]))}</option>`).join("")}</select><button class="bouton fin" id="sens" type="button"${o.tri?"":" disabled"} title="Inverser l'ordre">${o.tri?(o.tri.dir>0?"↑ croissant":"↓ décroissant"):"↑↓"}</button></div>${cols.length>4?`<button class="bouton fin" id="choisir" type="button">Choisir les colonnes</button>${peutTout||o.toutes?`<button class="bouton fin" id="cols" type="button">${o.toutes?"Colonnes essentielles":"Toutes les colonnes ("+cols.length+")"}</button>`:""}`:""}</div>${avecCouleurs(o)?`<p class="legende mono"><span class="v sens"><i>▲▼</i>sens d'une variation</span><span class="v ok"><i>▲</i>favorable / seuil « fort »</span><span class="v veille"><i>●</i>neutre ou zone à regarder</span><span class="v neutre"><i>▼</i>sous surveillance</span><span class="v panne"><i>▼</i>défavorable</span><span class="v panne"><i>⚠</i>erreur de formule</span></p><p class="seuils mono">Seuils ${params.source==="classeur"?"lus dans 21_Parametres de ton classeur":"par défaut (21_Parametres pas encore lu)"} · RSI ≥ ${params.rsiHaut} ou ≤ ${params.rsiBas} · score global ≥ ${params.globOk} favorable, < ${params.globBas} défavorable · score qualité ≥ ${params.proFort} (fort), ${params.proMod}–${params.proFort-1} (modéré) · PER max : ${params.per==null?"non défini":params.per} · cours > MM50 de ${params.mm50} % · repli ${params.repliMod} / ${params.repliFort} %. Repères, pas des recommandations ; passe la souris sur une valeur colorée pour la raison.</p>`:""}<div class="fiches">${rows.slice(0,300).map(fiche).join("")}</div>
  <div class="tableau${o.large?" large":" compact"}${o.toutes?" toutes":""}"><table${o.large?"":` style="width:calc(${largeurs(o,aff).reduce((s,w)=>s+w,0)}ch + ${aff.length*16}px)"`}>${o.large?"":`<colgroup>${largeurs(o,aff).map(w=>`<col style="width:calc(${w}ch + 16px)">`).join("")}</colgroup>`}<thead><tr>${aff.map(i=>`<th class="${cols[i][1]==="nombre"?"num":""}" data-i="${i}" title="Trier par ${esc(nettoie(cols[i][0]))}"${o.tri&&o.tri.i===i?` aria-sort="${o.tri.dir>0?"ascending":"descending"}"`:""}><span class="th2">${esc(nettoie(cols[i][0]).toUpperCase())}${o.tri&&o.tri.i===i?`<em class="fl">${o.tri.dir>0?"↑":"↓"}</em>`:""}</span></th>`).join("")}</tr></thead>
- <tbody>${rows.slice(0,500).map(([l,k])=>`<tr data-r="${k}" tabindex="0">${aff.map(i=>`<td class="${cols[i][1]==="nombre"?"num":""}" title="${esc(l[i])}">${cel(o,i,l[i],q)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ <tbody>${rows.slice(0,500).map(([l,k])=>`<tr data-r="${k}" tabindex="0">${aff.map(i=>`<td class="${cols[i][1]==="nombre"?"num":""}" title="${esc(l[i])}">${cel(o,i,l[i],q)}${dateNote(o,i,l)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
  ${cachees>0?`<p class="vide">${cachees} autres colonnes sont visibles en cliquant sur une ligne.</p>`:""}
  ${rows.length>300?`<p class="vide">Les 300 premières lignes sont affichées en fiches ; utilise le filtre pour affiner.</p>`:""}`;
  const bc=$("#cols"); if(bc) bc.onclick=()=>{ o.toutes=!o.toutes; const ids=new Set(stock.lire("classeur-toutes-v1")||[]); if(o.toutes) ids.add(o.id); else ids.delete(o.id); stock.ecrire("classeur-toutes-v1",[...ids]); liste(o,q); };
@@ -573,7 +594,7 @@ function panneauColonnes(o){
 function detail(o,l){
  const t=titreIdx(o), v=document.createElement("div"); v.className="voile"; v.style.setProperty("--c",couleurDe(o.cat));
  v.innerHTML=`<div class="feuille" role="dialog" aria-modal="true" aria-label="Détail"><div class="feuille-tete"><h2>${esc(l[t]||"—")}</h2><button class="bouton fin" id="fermer" type="button">Fermer</button></div>
-  <dl>${o.colonnes.map((c,i)=>l[i]===""?"":`<dt class="mono">${esc(nettoie(c[0]))}</dt><dd>${cel(o,i,l[i],"")}</dd>`).join("")}</dl></div>`;
+  <dl>${o.colonnes.map((c,i)=>l[i]===""?"":`<dt class="mono">${esc(nettoie(c[0]))}</dt><dd>${cel(o,i,l[i],"")}${dateNote(o,i,l)}</dd>`).join("")}</dl></div>`;
  const ferme=()=>{v.remove();document.removeEventListener("keydown",clav)};
  const clav=e=>{if(e.key==="Escape")ferme()};
  v.addEventListener("click",e=>{if(e.target===v)ferme()});
