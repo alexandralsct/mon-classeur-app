@@ -240,11 +240,12 @@ function chargerOnglet(o){
  })();
  return o.enCours;
 }
-/* Date de calcul de S1, S2 et S3, lue dans « APP_Scores » (même clé que le classeur : le nom de l'entreprise).
-   La colonne « Date de calcul (apps) » vaut pour S1 et S3 ; S2 n'a une date que si une colonne « Date … S2 » existe. */
+/* Dates de S1, S2 et S3, lues par intitulé dans « APP_Scores » (même clé que le classeur : le nom de l'entreprise).
+   La colonne générale (« Date de calcul (apps) » ou « Date de référence… ») vaut pour S1 et S3 : c'est la date des derniers cours utilisés, pas celle du calcul.
+   S2 a sa propre colonne « Date S2 … », date du calcul dans Discovery. */
 function lisDates(vals){
  const e=(vals[0]||[]).map(c=>norm(c||"")), trouve=re=>e.findIndex(c=>re.test(c));
- const gen=e.findIndex(c=>/^date de calcul/.test(c)&&!/s[123]/.test(c)), propre=n=>trouve(new RegExp("^date.*s"+n));
+ const gen=e.findIndex(c=>/^date de (calcul|reference)/.test(c)&&!/s2/.test(c)), propre=n=>trouve(new RegExp("^date.*s"+n));
  const col={s1:propre(1)>=0?propre(1):gen,s2:propre(2),s3:propre(3)>=0?propre(3):gen}, m=new Map();
  vals.slice(1).forEach(l=>{ const n=norm(l[0]||"").trim(); if(!n||m.has(n)) return;
   const d={}; for(const k in col) d[k]=col[k]>=0?String(l[col[k]]??"").trim():""; m.set(n,d); });
@@ -253,13 +254,13 @@ function lisDates(vals){
 async function datesScores(o){
  try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_Scores'!A1:Z"}); o.datesCalc=lisDates((r&&r.values)||[]); }
  catch(e){ o.datesCalc=null; }
- o.intro=o.datesCalc?"Sous chaque note : sa date de calcul. Ces notes ne suivent pas les cours du jour.":"Dates de calcul non lues : ces notes ne suivent pas les cours du jour.";
+ o.intro=o.datesCalc?"Sous chaque note : sa date. Ces notes ne suivent pas les cours du jour.":"Dates non lues : ces notes ne suivent pas les cours du jour.";
 }
 function dateNote(o,i,l){
  if(o.nom!=="APP_Identifiants"||o.datesCalc===undefined) return "";
  const s=(norm(o.colonnes[i][0]).match(/^(s[123]) /)||[])[1]; if(!s||parseNb(l[i])===null) return "";
  const d=o.datesCalc?(o.datesCalc.get(norm(l[titreIdx(o)]||"").trim())||{})[s]:null;
- return `<small class="calc">${o.datesCalc?(d?"le "+esc(d):"sans date"):"date non lue"}</small>`;
+ return `<small class="calc">${o.datesCalc?(d?({s1:"référence ",s2:"calculé le ",s3:"cours du "})[s]+esc(d):"sans date"):"date non lue"}</small>`;
 }
 async function prechauffe(){
  const file=ongs.filter(o=>visible(o)&&!o.charge);
