@@ -1,6 +1,6 @@
 /* Service worker de « Mon classeur » : met en cache la coque (pages, styles, script, icônes).
    Il ne touche jamais aux données : les appels à Cocon (autres origines, méthode POST) passent directement. */
-const CACHE = "mon-classeur-v12";   // à changer à chaque mise en ligne (le préfixe « mon-classeur- » doit rester)
+const CACHE = "mon-classeur-v13";   // à changer à chaque mise en ligne (le préfixe « mon-classeur- » doit rester)
 const COQUE = ["./", "index.html", "app.css", "app.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(COQUE.map(u => new Request(u, {cache: "reload"})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("mon-classeur-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

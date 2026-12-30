@@ -629,6 +629,21 @@ const AIDE_ONGLETS=[
 <li><b>Œuvres</b> : les romans d'anticipation qui ont inspiré les scénarios.</li>
 <li><b>Fait : …</b> : ce qui a été vérifié dans des sources (N/D = rien de vérifié).</li>
 <li><b>Ce qui manque</b> : ce qu'il faut ajouter pour que la note devienne fiable.</li></ul>`],
+ [/^app_identifiants$|^app_scores$/i,`<h4>Les trois scores</h4><ul>
+<li><b>S1, qualité fondamentale</b> (/100) : la solidité de l'entreprise d'après ses derniers comptes annuels publiés (croissance, marges, rentabilité, dette, free cash-flow…). Il regarde le passé récent.</li>
+<li><b>S2, potentiel prospectif</b> (/100, hypothèse) : le potentiel à long terme, d'après des scénarios d'avenir (onglet S2 par horizon). Il regarde le futur.</li>
+<li><b>S3, opportunité boursière</b> (/100) : si le moment est intéressant pour acheter, d'après le cours, le RSI et le PER. Il regarde le prix d'aujourd'hui.</li></ul>
+<p>En résumé : S1 = est-ce une bonne entreprise ? S2 = a-t-elle de l'avenir ? S3 = est-ce le bon prix maintenant ? Ce sont des repères calculés par Observatoire, pas des conseils.</p>
+<h4>Les autres colonnes</h4><ul>
+<li><b>Couverture</b> : la part des indicateurs disponibles pour calculer le score (1,000 = tous, 0,600 = 60 %). Sous 1, le score repose sur moins d'informations.</li>
+<li><b>S1 indicateurs utilisés</b> : par exemple « 15 sur 17 ».</li>
+<li><b>Date S1</b> : la clôture du dernier exercice publié. 31/12/2025 = les comptes de 2025.</li>
+<li><b>Date de référence</b> : le jour des derniers cours utilisés pour le S3.</li>
+<li><b>Lecture croisée S1/S3</b> : une phrase qui rapproche la qualité et le prix.</li>
+<li><b>N/D</b> : non disponible, le score n'a pas pu être calculé. La colonne <b>Ce qui manque</b> dit pourquoi : S1 sans source de comptes (sociétés hors États-Unis), S2 pas encore relié à une société évaluée par Discovery, S3 sans cours importés.</li>
+<li><b>ISIN</b>, <b>CIK (SEC)</b>, <b>Identifiant Discovery</b> : les numéros qui relient la ligne aux bonnes données (le CIK n'existe que pour les sociétés suivies par l'autorité boursière américaine).</li>
+<li><b>Lien confirmé</b> : à remplir par toi (oui / non) quand le rapprochement est « à confirmer ».</li></ul>
+<h4>Trier</h4><p>Choisis un premier critère dans « Trier par », puis deux autres dans « puis par » : les lignes à égalité sur le premier sont départagées par le deuxième, puis le troisième.</p>`],
  [/biotech\s+non\s+cot/i,`<h4>Les mots de cet onglet</h4><ul>
 <li><b>Non coté</b> : la société n'est pas en bourse. On ne peut pas acheter ses actions, donc il n'y a ni cours ni signal.</li>
 <li><b>Levée de fonds</b> : la société reçoit de l'argent d'investisseurs privés en échange d'une part de son capital.</li>
@@ -652,12 +667,16 @@ function sauveTri(o){ const m=stock.lire("classeur-tri-v1")||{}; if(o.tri) m[cle
 function choisitTri(o,i,dir){ const nombre=(o.colonnes[i]||[])[1]==="nombre";
  o.tri=(i===null||i===undefined)?null:{i,dir:dir||(nombre?-1:1)}; sauveTri(o); }
 function trier(rows,o){
- if(!o.tri) return rows; const {i,dir}=o.tri, nombre=o.colonnes[i][1]==="nombre";
- return rows.slice().sort((a,b)=>{ const x=valTri(a[0][i],nombre), y=valTri(b[0][i],nombre);
-  if(x===null&&y===null) return a[1]-b[1]; if(x===null) return 1; if(y===null) return -1;
+ if(!o.tri) return rows; const cles=[o.tri].concat(triMulti(o)?[o.tri2,o.tri3]:[]).filter(t=>t&&o.colonnes[t.i]);
+ return rows.slice().sort((a,b)=>{ for(const {i,dir} of cles){ const nombre=o.colonnes[i][1]==="nombre", x=valTri(a[0][i],nombre), y=valTri(b[0][i],nombre);
+  if(x===null&&y===null) continue; if(x===null) return 1; if(y===null) return -1;
   const c=(typeof x==="number"&&typeof y==="number")?x-y:String(x).localeCompare(String(y),"fr",{numeric:true,sensitivity:"base"});
-  return c?c*dir:a[1]-b[1]; });
+  if(c) return c*dir; } return a[1]-b[1]; });
 }
+/* App téléphone (30/12) : dans l'onglet des scores S1, S2, S3, trier sur trois critères (« puis par »). */
+const triMulti=o=>!ORDI&&/^app_identifiants$|^app_scores$/.test(norm(o.nom||""));
+function barreTri2(o,cols){ if(!triMulti(o)||!o.tri) return ""; return [2,3].map(k=>{ const t=o["tri"+k];
+ return `<div class="tri"><label for="tri${k}">puis par</label><select id="tri${k}"><option value="">—</option>${cols.map((c,i)=>`<option value="${i}"${t&&t.i===i?" selected":""}>${esc(nettoie(c[0]))}</option>`).join("")}</select><button class="bouton fin" id="sens${k}" type="button"${t?"":" disabled"}>${t?(t.dir>0?"↑ croissant":"↓ décroissant"):"↑↓"}</button></div>`; }).join(""); }
 function listeSections(o,q){
  let total=0;
  const parts=o.sections.map((s,k)=>{
@@ -692,7 +711,7 @@ function liste(o,q){
  const aff=colsAffichees(o), t=titreIdx(o), autres=aff.filter(i=>i!==t);
  const cachees=cols.length-aff.length, peutTout=colsEssentielles(o).length<cols.length;
  const fiche=([l,k])=>`<article class="fiche" tabindex="0" role="button" data-r="${k}"><h3>${montre(l[t]||"—",q)}</h3><dl>${autres.map(i=>l[i]===""?"":`<dt class="mono${String(l[i]).length>28?" long":""}">${esc(nettoie(cols[i][0]))}</dt><dd class="${String(l[i]).length>28?"long":""}">${cel(o,i,l[i],q)}${dateNote(o,i,l)}</dd>`).join("")}</dl>${cachees>0?`<p class="plus mono">Toucher pour voir les ${cols.length} champs</p>`:""}</article>`;
- $("#liste").innerHTML=`<div class="barre"><div class="tri"><label for="tri">Trier par</label><select id="tri"><option value="">Ordre du classeur</option>${cols.map((c,i)=>`<option value="${i}"${o.tri&&o.tri.i===i?" selected":""}>${esc(nettoie(c[0]))}</option>`).join("")}</select><button class="bouton fin" id="sens" type="button"${o.tri?"":" disabled"} title="Inverser l'ordre">${o.tri?(o.tri.dir>0?"↑ croissant":"↓ décroissant"):"↑↓"}</button></div>${cols.length>4?`<button class="bouton fin" id="choisir" type="button">Choisir les colonnes</button>${peutTout||o.toutes?`<button class="bouton fin" id="cols" type="button">${o.toutes?"Colonnes essentielles":"Toutes les colonnes ("+cols.length+")"}</button>`:""}`:""}</div>${aideOnglet(o)}${avecCouleurs(o)?`<p class="legende mono"><span class="v sens"><i>▲▼</i>sens d'une variation</span><span class="v ok"><i>▲</i>favorable / seuil « fort »</span><span class="v veille"><i>●</i>neutre ou zone à regarder</span><span class="v neutre"><i>▼</i>sous surveillance</span><span class="v panne"><i>▼</i>défavorable</span><span class="v panne"><i>⚠</i>erreur de formule</span></p><p class="seuils mono">Seuils ${params.source==="classeur"?"lus dans 21_Parametres de ton classeur":"par défaut (21_Parametres pas encore lu)"} · RSI ≥ ${params.rsiHaut} ou ≤ ${params.rsiBas} · score global ≥ ${params.globOk} favorable, < ${params.globBas} défavorable · score qualité ≥ ${params.proFort} (fort), ${params.proMod}–${params.proFort-1} (modéré) · PER max : ${params.per==null?"non défini":params.per} · cours > MM50 de ${params.mm50} % · repli ${params.repliMod} / ${params.repliFort} %. Repères, pas des recommandations ; ${TACTILE?"touche une valeur colorée pour voir la raison.":"passe la souris sur une valeur colorée pour la raison."}</p>`:""}<div class="fiches">${rows.slice(0,300).map(fiche).join("")}</div>
+ $("#liste").innerHTML=`<div class="barre"><div class="tri"><label for="tri">Trier par</label><select id="tri"><option value="">Ordre du classeur</option>${cols.map((c,i)=>`<option value="${i}"${o.tri&&o.tri.i===i?" selected":""}>${esc(nettoie(c[0]))}</option>`).join("")}</select><button class="bouton fin" id="sens" type="button"${o.tri?"":" disabled"} title="Inverser l'ordre">${o.tri?(o.tri.dir>0?"↑ croissant":"↓ décroissant"):"↑↓"}</button></div>${barreTri2(o,cols)}${cols.length>4?`<button class="bouton fin" id="choisir" type="button">Choisir les colonnes</button>${peutTout||o.toutes?`<button class="bouton fin" id="cols" type="button">${o.toutes?"Colonnes essentielles":"Toutes les colonnes ("+cols.length+")"}</button>`:""}`:""}</div>${aideOnglet(o)}${avecCouleurs(o)?`<p class="legende mono"><span class="v sens"><i>▲▼</i>sens d'une variation</span><span class="v ok"><i>▲</i>favorable / seuil « fort »</span><span class="v veille"><i>●</i>neutre ou zone à regarder</span><span class="v neutre"><i>▼</i>sous surveillance</span><span class="v panne"><i>▼</i>défavorable</span><span class="v panne"><i>⚠</i>erreur de formule</span></p><p class="seuils mono">Seuils ${params.source==="classeur"?"lus dans 21_Parametres de ton classeur":"par défaut (21_Parametres pas encore lu)"} · RSI ≥ ${params.rsiHaut} ou ≤ ${params.rsiBas} · score global ≥ ${params.globOk} favorable, < ${params.globBas} défavorable · score qualité ≥ ${params.proFort} (fort), ${params.proMod}–${params.proFort-1} (modéré) · PER max : ${params.per==null?"non défini":params.per} · cours > MM50 de ${params.mm50} % · repli ${params.repliMod} / ${params.repliFort} %. Repères, pas des recommandations ; ${TACTILE?"touche une valeur colorée pour voir la raison.":"passe la souris sur une valeur colorée pour la raison."}</p>`:""}<div class="fiches">${rows.slice(0,300).map(fiche).join("")}</div>
  <div class="tableau${o.large?" large":" compact"}${o.toutes?" toutes":""}"><table${o.large?"":` style="width:calc(${largeurs(o,aff).reduce((s,w)=>s+w,0)}ch + ${aff.length*16}px)"`}>${o.large?"":`<colgroup>${largeurs(o,aff).map(w=>`<col style="width:calc(${w}ch + 16px)">`).join("")}</colgroup>`}<thead><tr>${aff.map(i=>`<th class="${cols[i][1]==="nombre"?"num":""}" data-i="${i}" title="Trier par ${esc(nettoie(cols[i][0]))}"${o.tri&&o.tri.i===i?` aria-sort="${o.tri.dir>0?"ascending":"descending"}"`:""}><span class="th2">${esc(nettoie(cols[i][0]).toUpperCase())}${o.tri&&o.tri.i===i?`<em class="fl">${o.tri.dir>0?"↑":"↓"}</em>`:""}</span></th>`).join("")}</tr></thead>
  <tbody>${rows.slice(0,500).map(([l,k])=>`<tr data-r="${k}" tabindex="0">${aff.map(i=>`<td class="${cols[i][1]==="nombre"?"num":""}" title="${esc(l[i])}">${cel(o,i,l[i],q)}${dateNote(o,i,l)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
  ${cachees>0?`<p class="vide">${cachees} autres colonnes sont visibles en cliquant sur une ligne.</p>`:""}
@@ -701,6 +720,8 @@ function liste(o,q){
  const bch=$("#choisir"); if(bch) bch.onclick=()=>panneauColonnes(o);
  $("#tri").onchange=e=>{ choisitTri(o,e.target.value===""?null:+e.target.value); liste(o,q); };
  $("#sens").onclick=()=>{ if(o.tri){ o.tri.dir*=-1; sauveTri(o); liste(o,q); } };
+ [2,3].forEach(k=>{ const se=$("#tri"+k), bt=$("#sens"+k); if(se) se.onchange=e=>{ const i=e.target.value===""?null:+e.target.value; o["tri"+k]=i===null?null:{i,dir:o.colonnes[i][1]==="nombre"?-1:1}; liste(o,q); };
+  if(bt) bt.onclick=()=>{ const t=o["tri"+k]; if(t){ t.dir*=-1; liste(o,q); } }; });
  const ouvre=e=>{ const th=e.target.closest("th[data-i]");
   if(th){ const i=+th.dataset.i; if(o.tri&&o.tri.i===i){ if(o.tri.dir===(o.colonnes[i][1]==="nombre"?-1:1)) o.tri.dir*=-1, sauveTri(o); else choisitTri(o,null); } else choisitTri(o,i); liste(o,q); return; }
   const r=e.target.closest("[data-r]"); if(r) detail(o,o.lignes[+r.dataset.r]); };
