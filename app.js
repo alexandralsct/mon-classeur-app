@@ -644,6 +644,23 @@ const AIDE_ONGLETS=[
 <li><b>ISIN</b>, <b>CIK (SEC)</b>, <b>Identifiant Discovery</b> : les numéros qui relient la ligne aux bonnes données (le CIK n'existe que pour les sociétés suivies par l'autorité boursière américaine).</li>
 <li><b>Lien confirmé</b> : à remplir par toi (oui / non) quand le rapprochement est « à confirmer ».</li></ul>
 <h4>Trier</h4><p>Choisis un premier critère dans « Trier par », puis deux autres dans « puis par » : les lignes à égalité sur le premier sont départagées par le deuxième, puis le troisième.</p>`],
+ [/chaine.valeur/i,`<h4>À quoi sert cet onglet</h4><p>Quand les géants du cloud (les « hyperscalers » : Amazon, Microsoft, Alphabet, Meta, Oracle…) investissent dans des centres de données, cet argent va à leurs <b>fournisseurs</b>. Cet onglet repère qui en profite, et à quel point, en séparant ce qui est prouvé de ce qui est supposé.</p>
+<h4>Les maillons de la chaîne</h4><ul>
+<li><b>Semi-conducteurs</b> : les puces de calcul (processeurs graphiques GPU, puces sur mesure).</li>
+<li><b>Mémoire</b> : la mémoire rapide qui accompagne ces puces.</li>
+<li><b>Serveurs, réseau, optique, stockage</b> : les machines, les liaisons entre elles (dont la fibre optique) et les disques.</li>
+<li><b>Refroidissement</b> : évacuer la chaleur des machines (air, liquide).</li>
+<li><b>Électricité, énergie, construction</b> : alimenter et bâtir les centres de données.</li></ul>
+<h4>Les colonnes</h4><ul>
+<li><b>Relation documentée ?</b> : un lien publié entre le fournisseur et le client (contrat, communiqué, rapport annuel).</li>
+<li><b>Nature de l'exposition</b> : <i>directe</i> = il vend aux hyperscalers ; <i>indirecte</i> = il vend à ceux qui leur vendent ; <i>hypothétique</i> = lien supposé, pas encore prouvé.</li>
+<li><b>Part du CA liée au client / IA</b> : la part de ses ventes qui vient de ce client ou de l'IA. Plus elle est forte, plus il profite des investissements, et plus il souffre s'ils ralentissent.</li>
+<li><b>Concentration clients</b> : s'il dépend de quelques gros clients. Risqué si l'un d'eux part.</li>
+<li><b>Commandes / backlog</b> : les commandes signées pas encore livrées. Elles donnent de la visibilité sur les ventes futures.</li>
+<li><b>Capacité industrielle</b> : sa capacité à produire davantage (usines, approvisionnement).</li>
+<li><b>Marge / FCF</b> : ce qu'il gagne vraiment sur ces ventes.</li>
+<li><b>Risque de substitution / internalisation</b> : un concurrent peut le remplacer, ou le client peut fabriquer lui-même (certains hyperscalers conçoivent déjà leurs propres puces).</li>
+<li><b>Sensibilité au cycle capex</b> : à quel point ses ventes baissent si les hyperscalers réduisent leurs investissements.</li></ul>`],
  [/biotech\s+non\s+cot/i,`<h4>Les mots de cet onglet</h4><ul>
 <li><b>Non coté</b> : la société n'est pas en bourse. On ne peut pas acheter ses actions, donc il n'y a ni cours ni signal.</li>
 <li><b>Levée de fonds</b> : la société reçoit de l'argent d'investisseurs privés en échange d'une part de son capital.</li>
