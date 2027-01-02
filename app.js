@@ -128,7 +128,7 @@ function configCocon(){ try{ const c=JSON.parse(localStorage.getItem(CFG_K)||"nu
 function adresseValide(a){ try{ const u=new URL(a); return u.protocol==="https:"||u.hostname==="localhost"||u.hostname==="127.0.0.1"; }catch(e){ return false; } }
 async function appelCocon(tool,input){
  const c=configCocon(); if(!c) throw new Error("connexion non réglée");
- const ac=new AbortController(), t=setTimeout(()=>ac.abort(),60000);
+ const ac=new AbortController(), t=setTimeout(()=>ac.abort(),150000);   /* Cocon réessaie jusqu'à ~2 min quand Google limite les lectures (429) : ne pas abandonner avant */
  try{
   const r=await fetch(c.adresse,{method:"POST",headers:{"content-type":"application/json","x-cle-app":c.cle},body:JSON.stringify({action:"classeur",tool,input}),signal:ac.signal});
   if(r.status===401||r.status===403) throw new Error("clé refusée");
@@ -324,7 +324,10 @@ async function prechauffe(){
  const file=ongs.filter(o=>visible(o)&&!o.charge);
  chargementsTotal=file.length; chargementsPrets=0; majEtat();
  const travailleur=async()=>{ while(file.length){ const o=file.shift(); await chargerOnglet(o); chargementsPrets++; majEtat(); } };
- await Promise.all([travailleur(),travailleur(),travailleur()]);
+ await Promise.all([travailleur(),travailleur()]);
+ /* Onglets en erreur (souvent la limite de lectures par minute de Google) : une seconde lecture, plus tard, un par un. */
+ const rates=ongs.filter(o=>visible(o)&&!o.charge&&o.erreur);
+ if(rates.length){ await new Promise(ok=>setTimeout(ok,30000)); for(const o of rates){ o.erreur=""; await chargerOnglet(o); } if(!edition&&!/^#o-/.test(location.hash)) rendu(); }
  majEtat(true);
 }
 function majEtat(fin){
