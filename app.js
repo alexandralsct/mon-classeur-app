@@ -160,6 +160,14 @@ async function demarrer(){
  try{ await chargerStructure(); }catch(e){ mode="erreur"; erreurGlobale=msg(e); rendu(); }
 }
 async function appel(tool,input){ return lireReponse(await appelCocon(tool,input)); }
+/* Google limite les lectures par minute : Cocon renvoie alors « code 429 ». On attend et on relit (15 s, 30 s, 60 s). */
+const attendre=ms=>new Promise(ok=>setTimeout(ok,ms));
+async function lireAvecPatience(tool,input){
+ for(let k=0;;k++){
+  try{ return await appel(tool,input); }
+  catch(e){ if(k>=3||!/429|quota|rate/i.test(msg(e))) throw e; await attendre([15000,30000,60000][k]); }
+ }
+}
 const msg=e=>String((e&&(e.message||e.code))||e||"erreur inconnue").slice(0,300);
 
 async function chargerStructure(){
@@ -234,7 +242,7 @@ function chargerOnglet(o){
  if(o.enCours) return o.enCours;
  o.enCours=(async()=>{
   try{
-   const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'"+o.nom.replace(/'/g,"''")+"'"});
+   const r=await lireAvecPatience("get_values",{spreadsheetId:o.fichier.id,range:"'"+o.nom.replace(/'/g,"''")+"'"});
    analyse(o,(r&&r.values)||[]); if(o.nom==="APP_Identifiants") await Promise.all([datesScores(o),lisS2(o)]); if(o.nom==="APP_S2") o.intro=INTRO_S2; o.charge=true; o.erreur="";
   }catch(e){ o.erreur=msg(e); }
   o.enCours=null;
@@ -253,7 +261,7 @@ function lisDates(vals){
  return m;
 }
 async function datesScores(o){
- try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_Scores'!A1:Z"}); o.datesCalc=lisDates((r&&r.values)||[]); }
+ try{ const r=await lireAvecPatience("get_values",{spreadsheetId:o.fichier.id,range:"'APP_Scores'!A1:Z"}); o.datesCalc=lisDates((r&&r.values)||[]); }
  catch(e){ o.datesCalc=null; }
  introScores(o);
 }
@@ -277,7 +285,7 @@ function colonnesS2(vals){
 }
 async function lisS2(o){
  let s=null;
- try{ const r=await appel("get_values",{spreadsheetId:o.fichier.id,range:"'APP_S2'!A1:AZ"}); s=colonnesS2((r&&r.values)||[]); }catch(e){}
+ try{ const r=await lireAvecPatience("get_values",{spreadsheetId:o.fichier.id,range:"'APP_S2'!A1:AZ"}); s=colonnesS2((r&&r.values)||[]); }catch(e){}
  poseS2(o,s); introScores(o);
 }
 function poseS2(o,s){
@@ -323,8 +331,9 @@ function titreGroupe(o,i,l){
 async function prechauffe(){
  const file=ongs.filter(o=>visible(o)&&!o.charge);
  chargementsTotal=file.length; chargementsPrets=0; majEtat();
- const travailleur=async()=>{ while(file.length){ const o=file.shift(); await chargerOnglet(o); chargementsPrets++; majEtat(); } };
- await Promise.all([travailleur(),travailleur()]);
+ /* Un onglet à la fois, au plus ~40 lectures par minute, pour rester sous la limite de Google (60 par minute). */
+ const travailleur=async()=>{ while(file.length){ const o=file.shift(); const t0=Date.now(); await chargerOnglet(o); chargementsPrets++; majEtat(); const reste=1500-(Date.now()-t0); if(reste>0) await attendre(reste); } };
+ await travailleur();
  /* Onglets en erreur (souvent la limite de lectures par minute de Google) : une seconde lecture, plus tard, un par un. */
  const rates=ongs.filter(o=>visible(o)&&!o.charge&&o.erreur);
  if(rates.length){ await new Promise(ok=>setTimeout(ok,30000)); for(const o of rates){ o.erreur=""; await chargerOnglet(o); } if(!edition&&!/^#o-/.test(location.hash)) rendu(); }
@@ -513,7 +522,7 @@ function lisParams(rows){
 async function chargerParams(){
  try{
   const f=FICHIERS.find(x=>x.cle==="base"); const o=ongs.find(x=>x.fichier===f&&/^21_Parametres$/.test(x.nom)); if(!o) return;
-  const r=await appel("get_values",{spreadsheetId:f.id,range:"'21_Parametres'!A1:B80"});
+  const r=await lireAvecPatience("get_values",{spreadsheetId:f.id,range:"'21_Parametres'!A1:B80"});
   lisParams((r&&r.values)||[]); ongs.forEach(x=>{x.regles=null}); if(/^#o-/.test(location.hash)) rendu();
  }catch(e){}
 }
